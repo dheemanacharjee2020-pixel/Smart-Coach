@@ -4,31 +4,60 @@ import { Feedback } from '../types';
 const generateMockFeedback = (answer: string): Feedback => {
     // Simple scoring based on answer length and keywords
     const wordCount = answer.trim().split(/\s+/).length;
-    const hasSTAR = /situation|task|action|result/i.test(answer);
+
+    // Detect STAR components
+    const starCompliance = {
+        situation: /situation|context|background|when|where|setting|scenario/i.test(answer),
+        task: /task|responsibility|goal|objective|challenge|needed to|had to/i.test(answer),
+        action: /action|did|implemented|created|developed|organized|led|managed|decided/i.test(answer),
+        result: /result|outcome|impact|achieved|improved|increased|decreased|success|\d+%/i.test(answer)
+    };
+
+    const starCount = Object.values(starCompliance).filter(Boolean).length;
     const hasMetrics = /\d+%|\d+ (people|users|customers|hours|days|months)/i.test(answer);
 
-    let score = 5; // Base score
+    let score = 4; // Base score
 
     if (wordCount > 100) score += 1;
     if (wordCount > 150) score += 1;
-    if (hasSTAR) score += 1;
+    if (starCount >= 3) score += 2;
+    if (starCount === 4) score += 1;
     if (hasMetrics) score += 1;
     if (wordCount < 50) score -= 2;
 
     score = Math.max(1, Math.min(10, score)); // Keep between 1-10
 
-    const tips = [
-        'Use the STAR method (Situation, Task, Action, Result) to structure your answer',
-        'Include specific metrics and numbers to quantify your impact',
-        'Focus on your individual contribution and what you personally did',
-    ];
+    const tips = [];
 
-    // Randomize tips order for variety
-    const shuffledTips = [...tips].sort(() => Math.random() - 0.5);
+    // STAR-specific tips
+    if (!starCompliance.situation) {
+        tips.push('Add more context about the SITUATION - describe when and where this happened');
+    }
+    if (!starCompliance.task) {
+        tips.push('Clarify your TASK - what was your specific responsibility or goal?');
+    }
+    if (!starCompliance.action) {
+        tips.push('Detail your ACTIONS - what specific steps did YOU take?');
+    }
+    if (!starCompliance.result) {
+        tips.push('Include the RESULT - what was the outcome? Use metrics if possible');
+    }
+
+    // General tips
+    if (!hasMetrics) {
+        tips.push('Include specific metrics and numbers to quantify your impact');
+    }
+    if (wordCount < 100) {
+        tips.push('Provide more detail - aim for 100-200 words for a complete answer');
+    }
+    if (tips.length < 3) {
+        tips.push('Focus on your individual contribution and what you personally did');
+    }
 
     return {
         score,
-        tips: shuffledTips,
+        tips: tips.slice(0, 3),
+        starCompliance
     };
 };
 
@@ -61,7 +90,7 @@ export const evaluateAnswer = async (
             messages: [
                 {
                     role: 'user',
-                    content: `You are an expert interview coach. Evaluate this behavioral interview answer and provide feedback.
+                    content: `You are an expert interview coach. Evaluate this behavioral interview answer using the STAR method framework.
 
 Question: ${question}
 
@@ -70,7 +99,13 @@ Answer: ${answer}
 Please respond in the following JSON format only (no other text):
 {
   "score": <number from 1-10>,
-  "tips": ["tip 1", "tip 2", "tip 3"]
+  "tips": ["tip 1", "tip 2", "tip 3"],
+  "starCompliance": {
+    "situation": <true/false>,
+    "task": <true/false>,
+    "action": <true/false>,
+    "result": <true/false>
+  }
 }
 
 Score criteria:
@@ -79,7 +114,13 @@ Score criteria:
 - 7-8: Good answer, well-structured with clear examples
 - 9-10: Excellent answer, follows STAR method perfectly with strong impact
 
-Provide exactly 3 specific, actionable improvement tips.`,
+STAR Compliance:
+- situation: Does the answer describe the context/background?
+- task: Does it explain the responsibility or goal?
+- action: Does it detail the specific actions taken?
+- result: Does it share the outcome with metrics?
+
+Provide exactly 3 specific, actionable improvement tips, focusing on missing STAR components.`,
                 },
             ],
         });
@@ -92,6 +133,7 @@ Provide exactly 3 specific, actionable improvement tips.`,
                 return {
                     score: feedback.score,
                     tips: feedback.tips,
+                    starCompliance: feedback.starCompliance
                 };
             }
         }

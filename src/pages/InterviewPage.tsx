@@ -1,26 +1,57 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { behavioralQuestions } from '../data/questions';
+import { getCompanyQuestions } from '../data/companyQuestions';
 import { evaluateAnswer } from '../lib/claude';
-import { Answer, Question, InterviewSession } from '../types';
+import { Answer, Question, InterviewSession, QuestionCategory, CompanyType } from '../types';
+import CategorySelector from '../components/CategorySelector';
+import CompanySelector from '../components/CompanySelector';
+import CompanyTips from '../components/CompanyTips';
+import StarHelper from '../components/StarHelper';
 
 const TOTAL_QUESTIONS = 5;
 
 export default function InterviewPage() {
     const navigate = useNavigate();
+    const [selectedCategory, setSelectedCategory] = useState<QuestionCategory | null | undefined>(undefined);
+    const [selectedCompany, setSelectedCompany] = useState<CompanyType | null | undefined>(undefined);
+    const [showCompanyTips, setShowCompanyTips] = useState(false);
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
     const [selectedQuestions, setSelectedQuestions] = useState<Question[]>([]);
     const [answer, setAnswer] = useState('');
     const [answers, setAnswers] = useState<Answer[]>([]);
-    const [currentFeedback, setCurrentFeedback] = useState<{ score: number; tips: string[] } | null>(null);
+    const [currentFeedback, setCurrentFeedback] = useState<{ score: number; tips: string[]; starCompliance?: { situation: boolean; task: boolean; action: boolean; result: boolean } } | null>(null);
     const [loading, setLoading] = useState(false);
     const [isComplete, setIsComplete] = useState(false);
 
     useEffect(() => {
-        // Select 5 random questions
-        const shuffled = [...behavioralQuestions].sort(() => Math.random() - 0.5);
-        setSelectedQuestions(shuffled.slice(0, TOTAL_QUESTIONS));
-    }, []);
+        if (selectedCategory !== undefined && selectedCompany !== undefined && !showCompanyTips) {
+            let questionsPool: Question[];
+
+            // Check for resume-based mode
+            const questionMode = localStorage.getItem('questionMode');
+            const resumeData = localStorage.getItem('resumeData');
+
+            if (questionMode === 'resume-based' && resumeData) {
+                // Use personalized questions from resume
+                const parsed = JSON.parse(resumeData);
+                questionsPool = parsed.personalizedQuestions || [];
+            } else if (selectedCompany) {
+                // Use company-specific questions
+                questionsPool = getCompanyQuestions(selectedCompany);
+            } else if (selectedCategory) {
+                // Use category-filtered questions
+                questionsPool = behavioralQuestions.filter(q => q.category === selectedCategory);
+            } else {
+                // Use all general questions
+                questionsPool = behavioralQuestions;
+            }
+
+            // Select 5 random questions from pool
+            const shuffled = [...questionsPool].sort(() => Math.random() - 0.5);
+            setSelectedQuestions(shuffled.slice(0, TOTAL_QUESTIONS));
+        }
+    }, [selectedCategory, selectedCompany, showCompanyTips]);
 
     const currentQuestion = selectedQuestions[currentQuestionIndex];
 
@@ -69,6 +100,8 @@ export default function InterviewPage() {
             date: new Date().toISOString(),
             final_score: avgScore,
             questions_answered: TOTAL_QUESTIONS,
+            category: selectedCategory || undefined,
+            answers: answers,
         };
 
         const savedSessions = localStorage.getItem('interviewSessions');
@@ -81,6 +114,26 @@ export default function InterviewPage() {
         const totalScore = answers.reduce((sum, ans) => sum + ans.feedback.score, 0);
         return (totalScore / TOTAL_QUESTIONS).toFixed(1);
     };
+
+    // Show category selector first
+    if (selectedCategory === undefined) {
+        return <CategorySelector onSelectCategory={setSelectedCategory} />;
+    }
+
+    // Show company selector after category
+    if (selectedCompany === undefined) {
+        return <CompanySelector onSelectCompany={(company) => {
+            setSelectedCompany(company);
+            if (company) {
+                setShowCompanyTips(true);
+            }
+        }} />;
+    }
+
+    // Show company tips before interview
+    if (showCompanyTips && selectedCompany) {
+        return <CompanyTips company={selectedCompany} onContinue={() => setShowCompanyTips(false)} />;
+    }
 
     if (selectedQuestions.length === 0) {
         return (
@@ -153,10 +206,17 @@ export default function InterviewPage() {
                 <div className="bg-gray-800/50 backdrop-blur-lg rounded-2xl shadow-2xl p-8 border border-gray-700 mb-6">
                     <div className="mb-6">
                         <h2 className="text-2xl font-bold text-white mb-4">{currentQuestion.text}</h2>
+                        {selectedCategory && (
+                            <div className="inline-block bg-purple-600/30 border border-purple-500 text-purple-200 px-3 py-1 rounded-full text-sm">
+                                {selectedCategory}
+                            </div>
+                        )}
                     </div>
 
                     {!currentFeedback ? (
                         <>
+                            <StarHelper />
+
                             <textarea
                                 value={answer}
                                 onChange={(e) => setAnswer(e.target.value)}
@@ -179,6 +239,39 @@ export default function InterviewPage() {
                                 <div className="text-gray-200 text-sm uppercase tracking-wide mb-2">Your Score</div>
                                 <div className="text-5xl font-bold text-white">{currentFeedback.score}/10</div>
                             </div>
+
+                            {/* STAR Compliance */}
+                            {currentFeedback.starCompliance && (
+                                <div>
+                                    <h3 className="text-lg font-semibold text-white mb-3">⭐ STAR Method Analysis</h3>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className={`rounded-lg p-3 ${currentFeedback.starCompliance.situation ? 'bg-green-900/30 border border-green-700' : 'bg-red-900/30 border border-red-700'}`}>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xl">{currentFeedback.starCompliance.situation ? '✅' : '❌'}</span>
+                                                <span className={currentFeedback.starCompliance.situation ? 'text-green-300' : 'text-red-300'}>Situation</span>
+                                            </div>
+                                        </div>
+                                        <div className={`rounded-lg p-3 ${currentFeedback.starCompliance.task ? 'bg-green-900/30 border border-green-700' : 'bg-red-900/30 border border-red-700'}`}>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xl">{currentFeedback.starCompliance.task ? '✅' : '❌'}</span>
+                                                <span className={currentFeedback.starCompliance.task ? 'text-green-300' : 'text-red-300'}>Task</span>
+                                            </div>
+                                        </div>
+                                        <div className={`rounded-lg p-3 ${currentFeedback.starCompliance.action ? 'bg-green-900/30 border border-green-700' : 'bg-red-900/30 border border-red-700'}`}>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xl">{currentFeedback.starCompliance.action ? '✅' : '❌'}</span>
+                                                <span className={currentFeedback.starCompliance.action ? 'text-green-300' : 'text-red-300'}>Action</span>
+                                            </div>
+                                        </div>
+                                        <div className={`rounded-lg p-3 ${currentFeedback.starCompliance.result ? 'bg-green-900/30 border border-green-700' : 'bg-red-900/30 border border-red-700'}`}>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xl">{currentFeedback.starCompliance.result ? '✅' : '❌'}</span>
+                                                <span className={currentFeedback.starCompliance.result ? 'text-green-300' : 'text-red-300'}>Result</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Tips */}
                             <div>

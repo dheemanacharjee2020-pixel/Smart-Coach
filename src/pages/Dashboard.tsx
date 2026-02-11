@@ -42,14 +42,28 @@ export default function Dashboard() {
 
             {/* Main Content */}
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                {/* Start Interview Button */}
-                <div className="mb-12 text-center">
+                {/* Action Buttons */}
+                <div className="mb-12 text-center space-y-4">
                     <button
                         onClick={handleStartInterview}
                         className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white text-xl font-bold py-6 px-12 rounded-2xl shadow-2xl transform hover:scale-105 transition-all duration-200"
                     >
                         🎯 Start New Interview
                     </button>
+                    <div className="flex justify-center gap-4">
+                        <button
+                            onClick={() => navigate('/analytics')}
+                            className="bg-gray-700/50 hover:bg-gray-700 border border-gray-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+                        >
+                            📊 View Analytics
+                        </button>
+                        <button
+                            onClick={() => navigate('/profile')}
+                            className="bg-gray-700/50 hover:bg-gray-700 border border-gray-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+                        >
+                            👤 Profile
+                        </button>
+                    </div>
                     <p className="mt-4 text-gray-300">Practice behavioral interviews with AI-powered feedback</p>
                 </div>
 
@@ -73,6 +87,12 @@ export default function Dashboard() {
                                             Date
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                            Category
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                            Company
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
                                             Final Score
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
@@ -85,6 +105,24 @@ export default function Dashboard() {
                                         <tr key={idx} className="hover:bg-gray-700/30 transition-colors">
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
                                                 {formatDate(session.date)}
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                                {session.category ? (
+                                                    <span className="inline-block bg-purple-600/30 border border-purple-500 text-purple-200 px-2 py-1 rounded text-xs">
+                                                        {session.category}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-gray-500 text-xs">Mixed</span>
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                                {session.company ? (
+                                                    <span className="inline-block bg-blue-600/30 border border-blue-500 text-blue-200 px-2 py-1 rounded text-xs">
+                                                        {session.company}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-gray-500 text-xs">General</span>
+                                                )}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap">
                                                 <span className="text-lg font-semibold text-blue-400">

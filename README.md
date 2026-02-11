@@ -1,130 +1,209 @@
-# Interview Practice App
+# 🎯 Smart Coach - AI-Powered Interview Practice App
 
-A React-based interview practice application with AI-powered feedback using Claude API, Supabase authentication, and a clean dashboard interface.
+A comprehensive React-based interview practice application with AI-powered feedback, personalized questions, company-specific practice, and video recording capabilities.
 
-## Features
+## ✨ Features
 
-- 🎯 **Mock Interviews**: Practice with 5 randomly selected behavioral questions
-- 🤖 **AI Feedback**: Get scored (1-10) with 3 improvement tips per answer using Claude AI
-- 📊 **Dashboard**: Track your last 10 interview sessions with scores
-- 🔐 **Authentication**: Secure email/password signup and login with Supabase
-- 📱 **Responsive Design**: Clean, minimal UI with Tailwind CSS
+### Phase 1: Core Interview Practice
+- 🎤 **Mock Interviews**: Practice with behavioral interview questions
+- 🤖 **AI Feedback**: Get scored (1-10) with improvement tips using Claude API
+- 📊 **Dashboard**: Track your interview sessions with scores and history
 
-## Setup Instructions
+### Phase 2: Enhanced Features
+- ⭐ **STAR Method Helper**: Collapsible guidance panel with STAR compliance checking
+- 📈 **Progress Analytics**: Recharts visualizations showing score trends and category performance
+- 🏷️ **Question Categories**: 4 categories (Teamwork, Leadership, Problem-Solving, Conflict)
+- 🎯 **Category Selection**: Choose specific categories to practice
+
+### Phase 3: Advanced Features
+- 📄 **Resume Upload**: Upload PDF resume with AI-powered skill/experience extraction
+- ✨ **Personalized Questions**: Get 5 custom questions based on your resume
+- 🏢 **Company-Specific Practice**: 5 company types with tailored questions
+  - Google, Amazon, Microsoft, Startup, Consulting
+  - 50 total company-specific questions
+- 🎥 **Video Recording**: Record your answers with webcam (optional)
+- 💡 **Company Tips**: Interview tips and values for each company
+
+## 🚀 Quick Start
 
 ### 1. Install Dependencies
-
-In your terminal (make sure you're in the project directory):
 
 ```bash
 npm install
 ```
 
-### 2. Set Up Supabase
+### 2. Configure Environment Variables
 
-1. Go to [https://supabase.com](https://supabase.com) and create a free account
-2. Create a new project
-3. Once your project is ready, go to **Project Settings** → **API**
-4. Copy your **Project URL** and **anon public key**
+Copy `.env.example` to `.env`:
 
-### 3. Create Database Table
-
-In your Supabase project:
-
-1. Go to **SQL Editor**
-2. Run this SQL command:
-
-```sql
-CREATE TABLE interview_sessions (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
-  date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  final_score DECIMAL(3,1) NOT NULL,
-  questions_answered INTEGER NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Enable Row Level Security
-ALTER TABLE interview_sessions ENABLE ROW LEVEL SECURITY;
-
--- Create policy to allow users to read their own sessions
-CREATE POLICY "Users can view own sessions"
-  ON interview_sessions FOR SELECT
-  USING (auth.uid() = user_id);
-
--- Create policy to allow users to insert their own sessions
-CREATE POLICY "Users can insert own sessions"
-  ON interview_sessions FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
+```bash
+cp .env.example .env
 ```
 
-### 4. Get Anthropic API Key
+Edit `.env` with your API keys (all optional):
 
-1. Go to [https://console.anthropic.com](https://console.anthropic.com)
-2. Sign up and create an API key
-3. Note: Requires payment setup, but new accounts get $5 free credits
+```env
+# Optional: For AI-powered feedback and resume analysis
+VITE_ANTHROPIC_API_KEY=your_anthropic_api_key_here
 
-### 5. Configure Environment Variables
+# Optional: For video recording feature
+VITE_SUPABASE_URL=your_supabase_url_here
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key_here
+```
 
-1. Copy `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
+**Note:** The app works without any API keys! It will use mock responses and disable video recording.
 
-2. Edit `.env` and add your credentials:
-   ```
-   VITE_SUPABASE_URL=your_supabase_project_url
-   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-   VITE_ANTHROPIC_API_KEY=your_anthropic_api_key
-   ```
-
-### 6. Run the App
+### 3. Run the App
 
 ```bash
 npm run dev
 ```
 
-The app will open at `http://localhost:5173`
+Open [http://localhost:5173](http://localhost:5173) in your browser.
 
-## Deployment to Vercel
+## 📖 Usage Guide
 
-1. Install Vercel CLI:
-   ```bash
-   npm install -g vercel
-   ```
+### Basic Interview Flow
+1. **Start Interview**: Click "Start New Interview" from Dashboard
+2. **Select Category**: Choose a question category or practice all
+3. **Select Company** (optional): Pick a company for tailored questions
+4. **Review Tips**: See company-specific interview tips
+5. **Answer Questions**: Type or record video answers
+6. **Get Feedback**: Receive AI scoring and STAR compliance analysis
+7. **Track Progress**: View analytics and session history
 
-2. Deploy:
-   ```bash
-   vercel
-   ```
+### Resume-Based Practice
+1. **Upload Resume**: Go to Profile page and upload PDF
+2. **AI Analysis**: System extracts skills and experiences
+3. **Get Personalized Questions**: 5 questions generated from your background
+4. **Toggle Mode**: Switch between General and Resume-Based questions
 
-3. Add environment variables in Vercel dashboard:
-   - Go to your project settings
-   - Add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_ANTHROPIC_API_KEY`
+### Video Recording (Optional)
+1. **Configure Supabase**: Add credentials to `.env`
+2. **Create Storage Bucket**: Named `interview-videos` in Supabase
+3. **Grant Permissions**: Allow webcam access when prompted
+4. **Record Answers**: Use video controls during interview
 
-4. Redeploy to apply environment variables
+## 🎨 Features Breakdown
 
-## Usage
+| Feature | Description | Status |
+|---------|-------------|--------|
+| 15 General Questions | Standard behavioral questions | ✅ |
+| 50 Company Questions | 10 per company type | ✅ |
+| Unlimited Resume Questions | AI-generated from resume | ✅ |
+| STAR Method Helper | Guidance + compliance checking | ✅ |
+| 4 Question Categories | Teamwork, Leadership, etc. | ✅ |
+| 5 Company Types | Google, Amazon, Microsoft, etc. | ✅ |
+| Progress Analytics | Charts and insights | ✅ |
+| Video Recording | Webcam capture with playback | ✅ |
+| AI Feedback | Claude-powered scoring | ✅ |
+| Resume Upload | PDF parsing with AI | ✅ |
 
-1. **Sign Up**: Create an account with email and password
-2. **Start Interview**: Click "Start New Interview" on the dashboard
-3. **Answer Questions**: You'll get 5 random behavioral questions
-4. **Get Feedback**: Submit each answer to receive AI-powered scoring and tips
-5. **View History**: Check your past interview sessions on the dashboard
-
-## Tech Stack
+## 🛠️ Tech Stack
 
 - **Frontend**: React 18, TypeScript, Tailwind CSS
 - **Build Tool**: Vite
-- **Authentication & Database**: Supabase
+- **Routing**: React Router DOM
+- **Charts**: Recharts
 - **AI**: Claude API (Anthropic)
-- **Routing**: React Router
+- **Storage**: Supabase (optional, for videos)
 - **Deployment**: Vercel
 
-## Security Note
+## 📦 Project Structure
 
-⚠️ **Important**: This app calls the Claude API directly from the browser for simplicity. In a production environment, you should move API calls to a backend server to protect your API key.
+```
+src/
+├── components/          # Reusable UI components
+│   ├── CategorySelector.tsx
+│   ├── CompanySelector.tsx
+│   ├── CompanyTips.tsx
+│   ├── StarHelper.tsx
+│   └── VideoRecorder.tsx
+├── pages/              # Main application pages
+│   ├── Dashboard.tsx
+│   ├── InterviewPage.tsx
+│   ├── AnalyticsPage.tsx
+│   └── ProfilePage.tsx
+├── data/               # Question datasets
+│   ├── questions.ts
+│   └── companyQuestions.ts
+├── lib/                # Utility functions
+│   ├── claude.ts
+│   ├── resumeParser.ts
+│   ├── videoStorage.ts
+│   └── supabase.ts
+└── types/              # TypeScript interfaces
+    └── index.ts
+```
 
-## License
+## 🚢 Deployment
+
+### Deploy to Vercel
+
+1. Push to GitHub:
+   ```bash
+   git init
+   git add .
+   git commit -m "Initial commit"
+   git remote add origin https://github.com/YOUR_USERNAME/REPO_NAME.git
+   git push -u origin main
+   ```
+
+2. Import to Vercel:
+   - Go to [vercel.com](https://vercel.com)
+   - Import your GitHub repository
+   - Add environment variables (if using AI features)
+   - Deploy!
+
+3. Add Environment Variables in Vercel:
+   - `VITE_ANTHROPIC_API_KEY` (optional)
+   - `VITE_SUPABASE_URL` (optional)
+   - `VITE_SUPABASE_ANON_KEY` (optional)
+
+## 🔑 API Keys (Optional)
+
+### Anthropic Claude API
+- Sign up at [console.anthropic.com](https://console.anthropic.com)
+- Create API key
+- Used for: AI feedback, resume analysis, personalized questions
+- **Fallback**: Mock responses and keyword-based parsing
+
+### Supabase
+- Sign up at [supabase.com](https://supabase.com)
+- Create project and get URL + anon key
+- Create storage bucket: `interview-videos`
+- Used for: Video recording storage
+- **Fallback**: Video recording disabled
+
+## 🎯 Interview Question Sources
+
+- **General Questions**: 15 behavioral questions across all categories
+- **Google**: Innovation, scale, data-driven decisions (10 questions)
+- **Amazon**: Leadership principles, customer obsession (10 questions)
+- **Microsoft**: Growth mindset, collaboration (10 questions)
+- **Startup**: Agility, resourcefulness, ambiguity (10 questions)
+- **Consulting**: Problem-solving, client management (10 questions)
+- **Resume-Based**: AI-generated from your uploaded resume (5 questions)
+
+## 🔒 Privacy & Security
+
+- ✅ All data stored locally in browser (localStorage)
+- ✅ `.env` file excluded from Git
+- ✅ No authentication required
+- ✅ Resume data stays in your browser
+- ⚠️ Claude API calls made from browser (consider backend proxy for production)
+
+## 📝 License
 
 MIT
+
+## 🤝 Contributing
+
+Contributions welcome! Feel free to open issues or submit pull requests.
+
+## 🙏 Acknowledgments
+
+- Built with React and TypeScript
+- AI powered by Anthropic Claude
+- Charts by Recharts
+- Styled with Tailwind CSS
